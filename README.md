@@ -75,7 +75,26 @@ raspdif
     S/PDIF output via raspdif plugin
 ```
 
-Die Wiedergabe ist jetzt so einfach wie `aplay some_wav_file.wav`.
+## Das `raspdif`-Tool
+Das `raspdif`-Tool ist ein Kommandozeilenprogramm, das hauptsächlich zum Debuggen und für fortgeschrittene Anwendungsfälle gedacht ist. Es liest rohe PCM-Daten von stdin oder aus einer Datei und gibt sie auf dem S/PDIF-Ausgang aus.
+
+### Kommandozeilenargumente
+```
+Usage: raspdif [OPTION...]
+
+  -i, --input=INPUT_FILE     Read data from file instead of stdin.
+  -r, --rate=RATE            Set audio sample rate. Default: 44.1 kHz
+  -f, --format=FORMAT        Set audio sample format to s16le or s24le. Default: s16le
+  -k, --no-keep-alive        Don't send silent noise during underrun.
+  -d, --disable-pcm-on-idle  Disable PCM during underrun.
+  -v, --verbose              Enable debug messages.
+      --alt-gpio             Use alternate GPIO pin (GPIO31).
+      --buffer-size=SIZE     Set the buffer size in frames.
+      --buffer-count=COUNT   Set the number of buffers.
+  -?, --help                 Give this help list
+      --usage                Give a short usage message
+  -V, --version              Print program version
+```
 
 ## Signalpegel
 Die S/PDIF-Spezifikation fordert 0,5 V Vpp, wenn 75 Ohm am Ausgang angeschlossen sind. Um diese Pegel von der nominalen 3,3-V-Signalisierung des Raspberry Pi zu erreichen, kann ein einfacher resistiver Teiler mit einem 390-Ohm-Widerstand in Reihe mit dem Ausgang aufgebaut werden.
