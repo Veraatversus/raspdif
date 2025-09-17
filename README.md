@@ -1,196 +1,94 @@
 # raspdif - Raspberry Pi S/PDIF
-S/PDIF audio output on Raspberry Pi without a HAT.
+S/PDIF-Audioausgabe auf dem Raspberry Pi ohne HAT.
 
-raspdif accepts 16 or 24 bit PCM samples from stdin, a file, or a FIFO (named pipe). Samples are encoded and transmitted as S/PDIF data on GPIO21 (Pin 40 on J8). For older boards without a 40-pin header, see [here](#Alternate-GPIO).
+raspdif stellt ein natives ALSA-Gerät für die S/PDIF-Audioausgabe bereit. Samples werden kodiert und als S/PDIF-Daten auf GPIO21 (Pin 40 auf J8) übertragen. Für ältere Boards oder andere Pin-Konfigurationen siehe [Alternativer GPIO](#alternativer-gpio).
 
-**Table Of Contents**
-- [Building](#building)
-- [Arguments](#arguments)
-- [ALSA Configuration](#alsa-configuration)
-- [Manual Usage](#manual-usage)
-- [Signal Levels](#signal-levels)
-- [Alternate GPIO](#alternate-gpio)
-- [TOSLINK Optical Output](#toslink-optical-output)
+**Inhaltsverzeichnis**
+- [Kompilieren](#kompilieren)
+- [ALSA-Konfiguration](#alsa-konfiguration)
+- [Signalpegel](#signalpegel)
+- [Alternativer GPIO](#alternativer-gpio)
+- [Optischer TOSLINK-Ausgang](#optischer-toslink-ausgang)
 
-## Building
-### Prerequisites
-* clang - Tested against `clang version 3.8.1-24+rpi1` and `clang version 11.0.1-2+rpi1`.
-* 32-bit Raspberry Pi OS (64-bit support is experimental).
+## Kompilieren
+### Voraussetzungen
+* clang
+* libasound2-dev - Erforderlich für das Kompilieren des ALSA-Plugins.
+* Raspberry Pi OS
 
-Install necessary packages
+Installieren der notwendigen Pakete
 ```
-sudo apt-get install build-essential clang git
-```
-Debian 12 (Bookworm) requires this additional depenency.
-```
-sudo apt-get install libraspberrypi-dev
+sudo apt-get install build-essential clang git libasound2-dev
 ```
 
-Just run make. No configuration right now.
+Führen Sie einfach `make` aus. Derzeit ist keine Konfiguration erforderlich.
 ```
 make
 ```
-Install to default location (`/usr/local/bin`)
+Installieren an den Standardspeicherort (`/usr/local/bin` und ALSA-Plugin-Verzeichnis)
 ```
 sudo make install
 ```
 
-## ALSA Configuration
-ALSA can be configured to use raspdif in a seamless manner. Any application that supports ALSA will output via raspdif. It also allows access to other ALSA plugins like `softvol`. 
+## ALSA-Konfiguration
+ALSA kann so konfiguriert werden, dass raspdif nahtlos verwendet wird. Jede Anwendung, die ALSA unterstützt, gibt dann über raspdif aus. Dies ermöglicht auch den Zugriff auf andere ALSA-Plugins wie `softvol`.
 
-First, a PCM device is defined that outputs raw samples to a FIFO. This [example configuration](asound.conf) can be used in either `/etc/asound.conf` for system wide configuration or `~/.asoundrc` for user configuration.
+Die [Beispielkonfiguration](asound.conf) kann entweder in `/etc/asound.conf` für eine systemweite Konfiguration oder in `~/.asoundrc` für eine Benutzerkonfiguration verwendet werden.
 ```
-pcm.!default {
-  type plug
-  slave.pcm "raspdif"
+# /etc/asound.conf
+# Diese Datei konfiguriert das native raspdif ALSA-Plugin.
+
+# 1. Definieren Sie das Low-Level-Hardwaregerät mit unserem nativen Plugin.
+#    Hier können wir Optionen an das Plugin übergeben.
+pcm.raspdif_hw {
+    type raspdif
+    # Optional: Entkommentieren Sie die folgende Zeile, um den alternativen GPIO-Pin (GPIO31) zu verwenden
+    # gpio "alt"
 }
 
+# 2. Erstellen Sie eine Plug-Schicht über dem Hardwaregerät.
+#    Dies ermöglicht eine automatische Konvertierung von Abtastrate und Format,
+#    wodurch das Gerät mit einer größeren Auswahl an Anwendungen kompatibel wird.
 pcm.raspdif {
   type plug
-  slave {
-    pcm {
-      type file
-      file "/tmp/spdif_fifo"
-      format "raw"
-      slave.pcm null
-    }
-    rate 44100
-    format S16_LE
-    channels 2
-  }
+  slave.pcm "raspdif_hw"
   hint {
-    description "S/PDIF output via raspdif FIFO"
+    description "S/PDIF output via raspdif plugin"
   }
+}
+
+# 3. Setzen Sie raspdif als Standard-Ausgabegerät für alle Anwendungen.
+pcm.!default {
+    type plug
+    slave.pcm "raspdif"
 }
 ```
 
-A raspdif device should now be visible with `aplay -L`.
+Ein raspdif-Gerät sollte jetzt mit `aplay -L` sichtbar sein.
 ```
 $ aplay -L
 null
     Discard all samples (playback) or generate zero samples (capture)
 default
+    S/PDIF output via raspdif plugin
 raspdif
-    S/PDIF output via raspdif FIFO
+    S/PDIF output via raspdif plugin
 ```
 
-Next, create a raspdif service that monitors the FIFO. This minimal [systemd service](raspdif.service) does a decent job.
-```
-[Unit]
-Description=raspdif
-After=syslog.service
+Die Wiedergabe ist jetzt so einfach wie `aplay some_wav_file.wav`.
 
-[Service]
-ExecStartPre=/usr/bin/rm -f /tmp/spdif_fifo
-ExecStartPre=/usr/bin/mkfifo /tmp/spdif_fifo -m 777
-ExecStart=/usr/local/bin/raspdif --input /tmp/spdif_fifo
-StandardOutput=journal
-StandardError=journal
-SyslogIdentifier=raspdif
+## Signalpegel
+Die S/PDIF-Spezifikation fordert 0,5 V Vpp, wenn 75 Ohm am Ausgang angeschlossen sind. Um diese Pegel von der nominalen 3,3-V-Signalisierung des Raspberry Pi zu erreichen, kann ein einfacher resistiver Teiler mit einem 390-Ohm-Widerstand in Reihe mit dem Ausgang aufgebaut werden.
 
-[Install]
-WantedBy=multi-user.target
-```
+![Resistiver Teiler](raspdif_divider.png)
 
-Copy `raspdif.service` to `/etc/systemd/system` and run the following.
-```
-sudo systemctl daemon-reload
-sudo systemctl enable raspdif.service
-sudo systemctl start raspdif.service
-```
+Mein DAC und Receiver hatten jedoch kein Problem damit, das volle 3,3-V-Signal zu empfangen. Benutzung auf eigene Gefahr.
 
-Playback is now as simple as `aplay some_wav_file.wav` or `gst-play-1.0 some_media_file.flac`.
+## Alternativer GPIO
+raspdif kann so konfiguriert werden, dass es auf GPIO31 anstelle des standardmäßigen GPIO21 ausgibt. Bei Rev 2-Boards befindet sich GPIO31 auf dem P5-Header.
 
-## Optional Arguments
-Check `raspdif --help` for additional optional arguments to tweak behavior.
-```
-Usage: raspdif [OPTION...]
+Um dies zu tun, fügen Sie die Option `gpio "alt"` zur `raspdif_hw`-Definition in Ihrer `asound.conf` hinzu.
 
-  -d, --disable-pcm-on-idle  Disable PCM during underrun.
-  -f, --format=FORMAT        Set audio sample format to s16le or s24le.
-                             Default: s16le
-  -i, --input=INPUT_FILE     Read data from file instead of stdin.
-  -k, --no-keep-alive        Don't send silent noise during underrun.
-  -r, --rate=RATE            Set audio sample rate. Default: 44.1 kHz
-  -v, --verbose              Enable debug messages.
-  -?, --help                 Give this help list
-      --usage                Give a short usage message
-  -V, --version              Print program version
-
-Mandatory or optional arguments to long options are also mandatory or optional
-for any corresponding short options.
-
-Report bugs to https://github.com/mill1000/raspdif/issues.
-```
-
-## Manual Usage
-### Monitor a FIFO
-raspdif can monitor a FIFO and transmit samples written to it. Silence is output if there is no data in the FIFO.
-
-```
-mkfifo /tmp/spdif_fifo
-sudo raspdif --input /tmp/spdif_fifo
-```
-
-Now provide PCM data to to the FIFO in some matter.
-
-#### Examples
-Configure [gmrender-resurrect](https://github.com/hzeller/gmrender-resurrect) to output to the FIFO.
-```
-gmediarender --gstout-audiopipe 'audioresample ! audio/x-raw, rate=44100,format=S16LE ! filesink location=/tmp/spdif_fifo'
-```
-
-or construct a gstreamer pipeline manually that outputs to the FIFO.
-```
-gst-launch-1.0 uridecodebin uri="file://some_audio_file.flac" ! audioconvert ! audioresample ! audio/x-raw, rate=441
-00,format=S16LE ! filesink location=/tmp/spdif_fifo
-```
-
-FFMPEG can also write directly to the FIFO.
-```
-ffmpeg -i some_audio_file.flac -f s16le -acodec pcm_s16le -ar 44100 /tmp/spdif_fifo
-```
-
-### Play a file directly
-raspdif can play a file directly. Files must be raw PCM in S16LE or S24LE format.
-```
-sudo raspdif --input ~/some_pcm_file.pcm
-```
-
-### Pipe data via stdin
-```
-ffmpeg -i some_audio_file.flac -f s16le -acodec pcm_s16le -ar 44100 - | sudo raspdif
-```
-
-### Set the sample rate
-raspdif defaults to a sample rate of 44.1 kHz. Alternate sample rates can be specified on the command line with the `--rate` option. Rates up to 192 kHz have been tested successfully.
-
-### Set the sample format
-raspdif supports 16 or 24 bit PCM samples. Use the `--format` option to select between `s16le` and `s24le`.
-
-## Signal Levels
-S/PDIF specification calls for .5 V Vpp when 75 Ohm is connected across the output. To achieve these level from the Raspberry Pi's nominal 3.3 V signaling a simple resistive divider can be build with a 390 Ohm resister is series with the output.
-
-![Resistive Divider](raspdif_divider.png)
-
-However, my DAC and receiver have not had an issue receiving the full 3.3 V signal. Use at your own risk.
-
-## Alternate GPIO
-raspdif can be reconfigured to output on GPIO31 instead of the default GPIO21. For Rev 2 boards, GPIO31 is located on the P5 header.
-
-To reconfigure for GPIO31 the following changes need to be made.
-```diff
-  gpio_configuration_t gpioConfig;
-  gpioConfig.eventDetect = gpio_event_detect_none;
--  gpioConfig.function = gpio_function_af0;
-+  gpioConfig.function = gpio_function_af2;
-  gpioConfig.pull = gpio_pull_no_change;
--  gpioConfigureMask(1 << 21 , &gpioConfig);
-+  gpioConfigureMask(1 << 31 , &gpioConfig);
-```
-
-Thanks to @marcoalexcampos0 for digging into this and testing.
-
-## TOSLINK Optical Output
-Thanks to @tlalexander.
-> I have discovered that if you hook up a red LED and a resistor (I used about 600 ohms) to the output pin and ground, this works for optical audio output.
+## Optischer TOSLINK-Ausgang
+Danke an @tlalexander.
+> Ich habe herausgefunden, dass wenn man eine rote LED und einen Widerstand (ich habe ungefähr 600 Ohm verwendet) an den Ausgangspin und die Masse anschließt, dies für die optische Audioausgabe funktioniert.

@@ -2,10 +2,9 @@
 #define __MEMORY__
 
 #include <assert.h>
-#include <sys/types.h>
-#include <sys/types.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <sys/types.h>
 
 #include "types.h"
 

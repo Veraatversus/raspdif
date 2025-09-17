@@ -5,6 +5,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "bcm283x/bcm283x_dma.h"
+
 #define RASPDIF_DEFAULT_SAMPLE_RATE 44.1e3 // 44.1 kHz
 #define RASPDIF_DEFAULT_FORMAT      raspdif_format_s16le
 #define RASPDIF_BUFFER_COUNT        3    // Number of entries in the circular buffer
