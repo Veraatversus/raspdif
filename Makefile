@@ -18,7 +18,7 @@ TARGET = $(BUILD_DIR)/$(TARGET_NAME)
 INC_DIRS := include include/bcm283x /opt/vc/include
 INC_FLAGS := $(addprefix -I ,$(INC_DIRS))
 
-ALSA_LDFLAGS := $(shell pkg-config --libs alsa)
+ALSA_LDFLAGS := $(shell pkg-config --libs alsa) -ldl -lasound -Wl,--export-dynamic
 
 LDFLAGS := -L /opt/vc/lib -lm -lpthread
 CPPFLAGS ?= $(INC_FLAGS) -MMD -I/usr/include/alsa 
@@ -37,7 +37,8 @@ DEPS := $(ALL_OBJS:.o=.d)
 all: $(TARGET) $(ALSA_PLUGIN_TARGET)
 
 $(TARGET): $(OBJS) $(LIB_OBJS)
-	$(CC) $^ $(LDFLAGS) -o $@
+	@echo "Linking command: $(CC) $(BUILD_DIR)/source/main.c.o $(filter-out $(BUILD_DIR)/source/main.c.o, $^) $(LDFLAGS) -o $@"
+	$(CC) $(BUILD_DIR)/source/main.c.o $(filter-out $(BUILD_DIR)/source/main.c.o, $^) $(LDFLAGS) -o $@
 
 # Explicit rule for the ALSA plugin object file to ensure correct flags are used.
 $(ALSA_PLUGIN_OBJS): $(ALSA_PLUGIN_SRCS) $(INC_BASE)/git_version.h

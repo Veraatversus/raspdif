@@ -1,54 +1,54 @@
 # raspdif - Raspberry Pi S/PDIF
-S/PDIF-Audioausgabe auf dem Raspberry Pi ohne HAT.
+S/PDIF audio output on the Raspberry Pi without a HAT.
 
-raspdif stellt ein natives ALSA-Gerät für die S/PDIF-Audioausgabe bereit. Samples werden kodiert und als S/PDIF-Daten auf GPIO21 (Pin 40 auf J8) übertragen. Für ältere Boards oder andere Pin-Konfigurationen siehe [Alternativer GPIO](#alternativer-gpio).
+raspdif provides a native ALSA device for S/PDIF audio output. Samples are encoded and transmitted as S/PDIF data on GPIO21 (Pin 40 on J8). For older boards or other pin configurations, see [Alternative GPIO](#alternative-gpio).
 
-**Inhaltsverzeichnis**
-- [Kompilieren](#kompilieren)
-- [ALSA-Konfiguration](#alsa-konfiguration)
-- [Signalpegel](#signalpegel)
-- [Alternativer GPIO](#alternativer-gpio)
-- [Optischer TOSLINK-Ausgang](#optischer-toslink-ausgang)
+**Table of Contents**
+- [Compiling](#compiling)
+- [ALSA Configuration](#alsa-configuration)
+- [Signal Level](#signal-level)
+- [Alternative GPIO](#alternative-gpio)
+- [Optical TOSLINK Output](#optical-toslink-output)
 
-## Kompilieren
-### Voraussetzungen
+## Compiling
+### Prerequisites
 * clang
-* libasound2-dev - Erforderlich für das Kompilieren des ALSA-Plugins.
+* libasound2-dev - Required for compiling the ALSA plugin.
 * Raspberry Pi OS
 
-Installieren der notwendigen Pakete
+Install the necessary packages
 ```
 sudo apt-get install build-essential clang git libasound2-dev
 ```
 
-Führen Sie einfach `make` aus. Derzeit ist keine Konfiguration erforderlich.
+Simply run `make`. No configuration is currently required.
 ```
 make
 ```
-Installieren an den Standardspeicherort (`/usr/local/bin` und ALSA-Plugin-Verzeichnis)
+Install to the standard location (`/usr/local/bin` and ALSA plugin directory)
 ```
 sudo make install
 ```
 
-## ALSA-Konfiguration
-ALSA kann so konfiguriert werden, dass raspdif nahtlos verwendet wird. Jede Anwendung, die ALSA unterstützt, gibt dann über raspdif aus. Dies ermöglicht auch den Zugriff auf andere ALSA-Plugins wie `softvol`.
+## ALSA Configuration
+ALSA can be configured to use raspdif seamlessly. Any application that supports ALSA will then output via raspdif. This also allows access to other ALSA plugins such as `softvol`.
 
-Die [Beispielkonfiguration](asound.conf) kann entweder in `/etc/asound.conf` für eine systemweite Konfiguration oder in `~/.asoundrc` für eine Benutzerkonfiguration verwendet werden.
+The [example configuration](asound.conf) can be used either in `/etc/asound.conf` for a system-wide configuration or in `~/.asoundrc` for a user configuration.
 ```
 # /etc/asound.conf
-# Diese Datei konfiguriert das native raspdif ALSA-Plugin.
+# This file configures the native raspdif ALSA plugin.
 
-# 1. Definieren Sie das Low-Level-Hardwaregerät mit unserem nativen Plugin.
-#    Hier können wir Optionen an das Plugin übergeben.
+# 1. Define the low-level hardware device with our native plugin.
+#    Here we can pass options to the plugin.
 pcm.raspdif_hw {
     type raspdif
-    # Optional: Entkommentieren Sie die folgende Zeile, um den alternativen GPIO-Pin (GPIO31) zu verwenden
+    # Optional: Uncomment the following line to use the alternate GPIO pin (GPIO31)
     # gpio "alt"
 }
 
-# 2. Erstellen Sie eine Plug-Schicht über dem Hardwaregerät.
-#    Dies ermöglicht eine automatische Konvertierung von Abtastrate und Format,
-#    wodurch das Gerät mit einer größeren Auswahl an Anwendungen kompatibel wird.
+# 2. Create a plug layer over the hardware device.
+#    This allows automatic sample rate and format conversion,
+#    making the device compatible with a wider range of applications.
 pcm.raspdif {
   type plug
   slave.pcm "raspdif_hw"
@@ -57,14 +57,14 @@ pcm.raspdif {
   }
 }
 
-# 3. Setzen Sie raspdif als Standard-Ausgabegerät für alle Anwendungen.
+# 3. Set raspdif as the default output device for all applications.
 pcm.!default {
     type plug
     slave.pcm "raspdif"
 }
 ```
 
-Ein raspdif-Gerät sollte jetzt mit `aplay -L` sichtbar sein.
+A raspdif device should now be visible with `aplay -L`.
 ```
 $ aplay -L
 null
@@ -75,10 +75,10 @@ raspdif
     S/PDIF output via raspdif plugin
 ```
 
-## Das `raspdif`-Tool
-Das `raspdif`-Tool ist ein Kommandozeilenprogramm, das hauptsächlich zum Debuggen und für fortgeschrittene Anwendungsfälle gedacht ist. Es liest rohe PCM-Daten von stdin oder aus einer Datei und gibt sie auf dem S/PDIF-Ausgang aus.
+## The `raspdif` Tool
+The `raspdif` tool is a command-line program primarily intended for debugging and advanced use cases. It reads raw PCM data from stdin or from a file and outputs it to the S/PDIF output.
 
-### Kommandozeilenargumente
+### Command Line Arguments
 ```
 Usage: raspdif [OPTION...]
 
@@ -96,18 +96,18 @@ Usage: raspdif [OPTION...]
   -V, --version              Print program version
 ```
 
-## Signalpegel
-Die S/PDIF-Spezifikation fordert 0,5 V Vpp, wenn 75 Ohm am Ausgang angeschlossen sind. Um diese Pegel von der nominalen 3,3-V-Signalisierung des Raspberry Pi zu erreichen, kann ein einfacher resistiver Teiler mit einem 390-Ohm-Widerstand in Reihe mit dem Ausgang aufgebaut werden.
+## Signal Level
+The S/PDIF specification requires 0.5 Vpp when 75 ohms are connected to the output. To achieve these levels from the Raspberry Pi's nominal 3.3V signaling, a simple resistive divider can be built with a 390-ohm resistor in series with the output.
 
-![Resistiver Teiler](raspdif_divider.png)
+![Resistive Divider](raspdif_divider.png)
 
-Mein DAC und Receiver hatten jedoch kein Problem damit, das volle 3,3-V-Signal zu empfangen. Benutzung auf eigene Gefahr.
+However, my DAC and receiver had no problem receiving the full 3.3V signal. Use at your own risk.
 
-## Alternativer GPIO
-raspdif kann so konfiguriert werden, dass es auf GPIO31 anstelle des standardmäßigen GPIO21 ausgibt. Bei Rev 2-Boards befindet sich GPIO31 auf dem P5-Header.
+## Alternative GPIO
+raspdif can be configured to output on GPIO31 instead of the default GPIO21. On Rev 2 boards, GPIO31 is located on the P5 header.
 
-Um dies zu tun, fügen Sie die Option `gpio "alt"` zur `raspdif_hw`-Definition in Ihrer `asound.conf` hinzu.
+To do this, add the `gpio "alt"` option to the `raspdif_hw` definition in your `asound.conf`.
 
-## Optischer TOSLINK-Ausgang
-Danke an @tlalexander.
-> Ich habe herausgefunden, dass wenn man eine rote LED und einen Widerstand (ich habe ungefähr 600 Ohm verwendet) an den Ausgangspin und die Masse anschließt, dies für die optische Audioausgabe funktioniert.
+## Optical TOSLINK Output
+Thanks to @tlalexander.
+> I found that if you connect a red LED and a resistor (I used about 600 ohms) to the output pin and ground, this works for optical audio output.

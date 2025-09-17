@@ -1,0 +1,6 @@
+ALSA_0.9 {
+    global:
+        _snd_pcm_raspdif_open;
+    local:
+        *;
+};

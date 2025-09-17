@@ -142,7 +142,7 @@ uint64_t spdif_build_subframe(spdif_subframe_t* subframe, spdif_preamble_t pream
   @param  block SPDIF block to populate
   @retval none
 */
-void spdif_populate_channel_status(spdif_block_t* block)
+void spdif_populate_channel_status(spdif_block_t* block, spdif_sample_depth_t depth)
 {
   // Define the SPDIF channel status data
   spdif_pcm_channel_status_t channel_status_a;
@@ -162,8 +162,23 @@ void spdif_populate_channel_status(spdif_block_t* block)
   channel_status_a.sample_frequency = 1; // Not indicated
   channel_status_a.clock_accuracy = 0;   // Level 2 TODO What is L2?
 
-  channel_status_a.word_length = 0;                 // Max sample length is 20 bits. TODO If we do S24LE this should probably change?
-  channel_status_a.sample_word_length = 0;          // Not indicated
+  // Set word length based on sample depth
+  switch (depth)
+  {
+    case spdif_sample_depth_16:
+      channel_status_a.word_length = 0; // Max 20 bits
+      channel_status_a.sample_word_length = 1; // 16 bits
+      break;
+    case spdif_sample_depth_20:
+      channel_status_a.word_length = 0; // Max 20 bits
+      channel_status_a.sample_word_length = 0; // Not indicated (implies 20 bits if word_length is 0)
+      break;
+    case spdif_sample_depth_24:
+      channel_status_a.word_length = 1; // Max 24 bits
+      channel_status_a.sample_word_length = 0; // Not indicated (implies 24 bits if word_length is 1)
+      break;
+  }
+
   channel_status_a.original_sampling_frequency = 0; // Not indicated
 
   // Duplicate channel status for B and update channel number
