@@ -25,6 +25,8 @@ typedef struct raspdif_arguments_t
   double sample_rate;
   raspdif_format_t format;
   bool use_alt_gpio;
+  int buffer_size;
+  int buffer_count;
 } raspdif_arguments_t;
 
 const char* argp_program_version = "raspdif " GIT_VERSION;
@@ -37,6 +39,8 @@ static struct argp_option options[] = {
   {"disable-pcm-on-idle", 'd', 0, 0, "Disable PCM during underrun."},
   {"verbose", 'v', 0, 0, "Enable debug messages."},
   {"alt-gpio", 0, 0, 0, "Use alternate GPIO pin (GPIO31)."},
+  {"buffer-size", 1000, "SIZE", 0, "Set the buffer size in frames."},
+  {"buffer-count", 1001, "COUNT", 0, "Set the number of buffers."},
   {0},
 };
 
@@ -84,6 +88,14 @@ static error_t parse_opt(int key, char* arg, struct argp_state* state)
 
     case 'd':
       arguments->pcm_disable = true;
+      break;
+
+    case 1000:
+      arguments->buffer_size = atoi(arg);
+      break;
+
+    case 1001:
+      arguments->buffer_count = atoi(arg);
       break;
 
     case ARGP_KEY_ARG:
@@ -181,6 +193,8 @@ int main(int argc, char* argv[])
   arguments.sample_rate = RASPDIF_DEFAULT_SAMPLE_RATE;
   arguments.format = RASPDIF_DEFAULT_FORMAT;
   arguments.keep_alive = true;
+  arguments.buffer_size = RASPDIF_DEFAULT_BUFFER_SIZE;
+  arguments.buffer_count = RASPDIF_DEFAULT_BUFFER_COUNT;
 
   // Parse command line args
   struct argp argp = {options, parse_opt, 0, "A tool for S/PDIF output on Raspberry Pi."};
@@ -197,7 +211,10 @@ int main(int argc, char* argv[])
   LOGW(TAG, "64 bit support is experimental. Please report any issues.");
 #endif
 
-  raspdif_handle = libraspdif_create();
+  raspdif_buffer_params_t buffer_params;
+  buffer_params.buffer_size = arguments.buffer_size;
+  buffer_params.buffer_count = arguments.buffer_count;
+  raspdif_handle = libraspdif_create(&buffer_params);
   if (!raspdif_handle)
   {
     LOGF(TAG, "Failed to create raspdif handle.");
@@ -221,7 +238,7 @@ int main(int argc, char* argv[])
   if (file == NULL)
     LOGF(TAG, "Unable to open file. Error: %s.", strerror(errno));
 
-  LOGI(TAG, "Estimated latency: %g seconds.", (RASPDIF_BUFFER_COUNT - 1) * (RASPDIF_BUFFER_SIZE / arguments.sample_rate));
+  LOGI(TAG, "Estimated latency: %g seconds.", (arguments.buffer_count - 1) * (arguments.buffer_size / arguments.sample_rate));
   LOGI(TAG, "Waiting for data...");
 
   libraspdif_prepare(raspdif_handle);
@@ -268,7 +285,7 @@ int main(int argc, char* argv[])
   free(buffer);
 
   // Wait for buffers to drain
-  microsleep(1e6 * (RASPDIF_BUFFER_SIZE * RASPDIF_BUFFER_COUNT / arguments.sample_rate));
+  microsleep(1e6 * (arguments.buffer_size * arguments.buffer_count / arguments.sample_rate));
 
   // Shutdown in a safe manner
   LOGI(TAG, "Playback finished. Shutting down.");
