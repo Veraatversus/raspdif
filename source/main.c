@@ -1,5 +1,4 @@
 #include <argp.h>
-#include <bcm_host.h>
 #include <fcntl.h>
 #include <math.h>
 #include <poll.h>
@@ -13,6 +12,7 @@
 #include "log.h"
 #include "memory.h"
 #include "raspdif.h"
+#include "rpi_hardware.h" // This was already here, but let's ensure it is.
 #include "spdif.h"
 #include "utils.h"
 
@@ -185,7 +185,7 @@ static void raspdif_init(dma_channel_t dma_channel, double sample_rate_hz)
 
   // Map the physical memory into our address space
   uint8_t* bus_base = (uint8_t*)(uintptr_t)memory.address;
-  uint8_t* physical_base = bus_base - bcm_host_get_sdram_address();
+  uint8_t* physical_base = (uint8_t*)((uintptr_t)bus_base - rpi_get_sdram_address());
   uint8_t* virtual_base = (uint8_t*)memory_map_physical((off_t)physical_base, sizeof(raspdif_control_t));
   if (virtual_base == NULL)
   {
@@ -218,7 +218,7 @@ static void raspdif_init(dma_channel_t dma_channel, double sample_rate_hz)
   double spdif_clock = sample_rate_hz * 64.0 * 2.0;
   LOGD(TAG, "Calculated SPDIF clock of %g Hz for sample rate of %g Hz.", spdif_clock, sample_rate_hz);
 
-  double pll_freq_hz = bcm_host_is_model_pi4() ? 750e6 : 500e6;
+  double pll_freq_hz = rpi_is_pi4() ? 750e6 : 500e6;
   double divisor = (pll_freq_hz / spdif_clock);
 
   double divi = 0;
@@ -459,7 +459,8 @@ int main(int argc, char* argv[])
 #endif
 
   // Initialize hardware and buffers
-  dma_channel_t dma_channel = bcm_host_is_model_pi4() ? dma_channel_5 : dma_channel_13;
+  // Use DMA channel 5 for Pi 4, 13 for others.
+  dma_channel_t dma_channel = rpi_is_pi4() ? dma_channel_5 : dma_channel_13;
   raspdif_init(dma_channel, arguments.sample_rate);
 
   // Allocate storage for a SPDIF block
@@ -566,9 +567,24 @@ int main(int argc, char* argv[])
       buffer_index = (buffer_index + 1) % RASPDIF_BUFFER_COUNT;
   }
 
-  // TODO How do we wait until the end of the stream
+  LOGD(TAG, "End of stream reached. Waiting for DMA to finish.");
+
+  // Create a "stopper" control block that transfers nothing.
+  // This will halt the DMA engine once it's reached.
+  dma_control_block_t stopper_cb = {0};
+  raspdif.control.virtual->control_blocks[buffer_index] = stopper_cb;
+
+  // Point the *previous* control block to our current one to ensure the last buffer is played.
+  uint8_t prev_buffer_index = (buffer_index == 0) ? (RASPDIF_BUFFER_COUNT - 1) : (buffer_index - 1);
+  raspdif.control.virtual->control_blocks[prev_buffer_index].next_control_block = PTR32_CAST(&raspdif.control.bus->control_blocks[buffer_index]);
+
+  // Wait until the DMA controller is no longer active.
+  while (bcm283x_dma_active(raspdif.dma_channel)) {
+    microsleep(1000); // Sleep for 1ms
+  }
 
   // Shutdown in a safe manner
+  LOGI(TAG, "Playback finished. Shutting down.");
   raspdif_shutdown();
 
   return 0;

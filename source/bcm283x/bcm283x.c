@@ -1,11 +1,10 @@
 #include <assert.h>
 #include <stddef.h>
 
-#include <bcm_host.h>
-
 #include "bcm283x.h"
 #include "log.h"
 #include "memory.h"
+#include "rpi_hardware.h"
 #include "utils.h"
 
 #define TAG "BCM283X"
@@ -28,8 +27,8 @@ void bcm283x_init()
   }
 
   // Fetch physical address and length of peripherals for our system
-  off_t physical_base = bcm_host_get_peripheral_address();
-  size_t length = bcm_host_get_peripheral_size();
+  off_t physical_base = rpi_get_peripheral_address();
+  size_t length = rpi_get_peripheral_size();
 
   // Map to virtual memory
   virtual_base = memory_map_physical(physical_base, length);

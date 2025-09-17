@@ -78,7 +78,7 @@ memory_physical_t memory_allocate_physical(size_t length)
   };
 
   // Attempt to allocate memory from the VC
-  memory.handle = mailbox_allocate_memory(length, sysconf(_SC_PAGE_SIZE), MAILBOX_MEM_FLAG_DIRECT | MAILBOX_MEM_FLAG_ZERO_INIT);
+  memory.handle = mailbox_allocate_memory(length, sysconf(_SC_PAGE_SIZE), MAILBOX_MEM_FLAG_L1_NONALLOCATING | MAILBOX_MEM_FLAG_ZERO_INIT);
   if (memory.handle < 0)
   {
     LOGE(TAG, "Failed to allocate memory of length %d via mailbox.", length);

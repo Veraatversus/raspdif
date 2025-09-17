@@ -7,16 +7,16 @@ INC_BASE ?= include
 
 MKDIR_P ?= mkdir -p
 
-SRCS := $(shell find $(SRC_BASE) -name "*.cpp" -or -name "*.c")
+SRCS := $(shell find $(SRC_BASE) -name "*.c") source/rpi_hardware.c
 INCS := $(shell find $(INC_BASE) -name "*.h")
 OBJS := $(SRCS:%=$(BUILD_DIR)/%.o)
 DEPS := $(OBJS:.o=.d)
 TARGET = $(BUILD_DIR)/$(TARGET_NAME)
 
-INC_DIRS := $(shell find $(INC_BASE) -type d) /opt/vc/include
+INC_DIRS := include include/bcm283x /opt/vc/include
 INC_FLAGS := $(addprefix -I ,$(INC_DIRS))
 
-LDFLAGS := -L /opt/vc/lib -lbcm_host -lm -lvcos -lpthread -lstdc++
+LDFLAGS := -L /opt/vc/lib -lm -lpthread
 CPPFLAGS ?= $(INC_FLAGS) -MMD 
 CFLAGS ?= -Wall -Wno-missing-braces
 CC = clang
