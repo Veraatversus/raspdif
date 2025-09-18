@@ -1,0 +1,1 @@
+savedcmd_/home/vera/Apps/Apps/raspdif_gemini/kernel/rpi_info_mod.mod := printf '%s\n'   rpi_info_mod.o | awk '!x[$$0]++ { print("/home/vera/Apps/Apps/raspdif_gemini/kernel/"$$0) }' > /home/vera/Apps/Apps/raspdif_gemini/kernel/rpi_info_mod.mod
