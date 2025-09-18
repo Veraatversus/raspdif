@@ -10,9 +10,11 @@
 #define TEST_PATTERN_COUNT 256
 
 // DMA-Transfer-Breiten
-#define DMA_WIDTH_8BIT   0
-#define DMA_WIDTH_16BIT  1
-#define DMA_WIDTH_32BIT  2
+typedef enum {
+    DMA_WIDTH_8BIT = 0,
+    DMA_WIDTH_16BIT = 1,
+    DMA_WIDTH_32BIT = 2
+} dma_width_t;
 
 // Test structure to hold DMA buffers and control blocks
 typedef struct {

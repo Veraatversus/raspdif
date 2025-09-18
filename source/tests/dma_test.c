@@ -14,14 +14,20 @@
 #include "unity.h"
 #include "dma_test_common.h"
 
+// DMA-Konfigurationskonstanten
+#define DMA_BIT_WIDTH_MASK  0x03
+
 void setUp(void) {
     // Initialize test environment
-    mem_init();
+    if (!bcm_host_init()) {
+        printf("BCM Host initialization failed\n");
+        exit(1);
+    }
 }
 
 void tearDown(void) {
     // Clean up after each test
-    mem_cleanup();
+    bcm_host_deinit();
 }
 
 void test_DMA_ChannelAlignment(void) {
@@ -29,18 +35,18 @@ void test_DMA_ChannelAlignment(void) {
     TEST_ASSERT_TRUE_MESSAGE(setup_test_buffers(&bufs), "Buffer setup failed");
 
     // Test 8-bit transfers
-    bufs.cb_virt->transfer_information.SRC_WIDTH = DMA_WIDTH_8BIT;
-    bufs.cb_virt->transfer_information.DEST_WIDTH = DMA_WIDTH_8BIT;
+    bufs.cb_virt->transfer_information.SRC_WIDTH = DMA_WIDTH_8BIT & DMA_BIT_WIDTH_MASK;
+    bufs.cb_virt->transfer_information.DEST_WIDTH = DMA_WIDTH_8BIT & DMA_BIT_WIDTH_MASK;
     TEST_ASSERT_TRUE_MESSAGE(run_dma_test(&bufs, true), "8-bit transfer failed");
 
     // Test 16-bit transfers
-    bufs.cb_virt->transfer_information.SRC_WIDTH = DMA_WIDTH_16BIT;
-    bufs.cb_virt->transfer_information.DEST_WIDTH = DMA_WIDTH_16BIT;
+    bufs.cb_virt->transfer_information.SRC_WIDTH = DMA_WIDTH_16BIT & DMA_BIT_WIDTH_MASK;
+    bufs.cb_virt->transfer_information.DEST_WIDTH = DMA_WIDTH_16BIT & DMA_BIT_WIDTH_MASK;
     TEST_ASSERT_TRUE_MESSAGE(run_dma_test(&bufs, true), "16-bit transfer failed");
 
     // Test 32-bit transfers
-    bufs.cb_virt->transfer_information.SRC_WIDTH = DMA_WIDTH_32BIT;
-    bufs.cb_virt->transfer_information.DEST_WIDTH = DMA_WIDTH_32BIT;
+    bufs.cb_virt->transfer_information.SRC_WIDTH = DMA_WIDTH_32BIT & DMA_BIT_WIDTH_MASK;
+    bufs.cb_virt->transfer_information.DEST_WIDTH = DMA_WIDTH_32BIT & DMA_BIT_WIDTH_MASK;
     TEST_ASSERT_TRUE_MESSAGE(run_dma_test(&bufs, true), "32-bit transfer failed");
 
     cleanup_test_buffers(&bufs);
@@ -54,8 +60,9 @@ void test_DMA_BurstTransfers(void) {
     uint8_t burst_lengths[] = {0, 4, 8, 16};
     for (size_t i = 0; i < sizeof(burst_lengths)/sizeof(burst_lengths[0]); i++) {
         bufs.cb_virt->transfer_information.BURST_LENGTH = burst_lengths[i];
-        TEST_ASSERT_TRUE_MESSAGE(run_dma_test(&bufs, true), 
-            "DMA transfer failed with burst length %u", burst_lengths[i]);
+        char message[64];
+        snprintf(message, sizeof(message), "DMA transfer failed with burst length %u", burst_lengths[i]);
+        TEST_ASSERT_TRUE_MESSAGE(run_dma_test(&bufs, true), message);
     }
 
     cleanup_test_buffers(&bufs);
