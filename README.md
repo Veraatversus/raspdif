@@ -30,6 +30,16 @@ Just run make. No configuration right now.
 ```
 make
 ```
+If you prefer to use the system-provided `libraspberrypi` (for example on systems where it's available and desired), build with:
+
+```bash
+make USE_SYSTEM_BCM=1
+```
+
+By default the project uses a local `bcm_host` shim to avoid depending on `libraspberrypi-dev`.
+
+The executable accepts `--realtime` (default) and `--no-realtime` to enable/disable runtime optimizations such as mlockall, SCHED_FIFO and CPU affinity.
+
 Install to default location (`/usr/local/bin`)
 ```
 sudo make install
