@@ -1,16 +1,69 @@
 # raspdif - Raspberry Pi S/PDIF
+
 S/PDIF audio output on Raspberry Pi without a HAT.
 
 raspdif accepts 16 or 24 bit PCM samples from stdin, a file, or a FIFO (named pipe). Samples are encoded and transmitted as S/PDIF data on GPIO21 (Pin 40 on J8). For older boards without a 40-pin header, see [here](#Alternate-GPIO).
 
-**Table Of Contents**
+## Table Of Contents
 - [Building](#building)
+- [Testing](#testing)
 - [Arguments](#arguments)
 - [ALSA Configuration](#alsa-configuration)
 - [Manual Usage](#manual-usage)
+- [Development](#development)
 - [Signal Levels](#signal-levels)
 - [Alternate GPIO](#alternate-gpio)
 - [TOSLINK Optical Output](#toslink-optical-output)
+
+## Testing
+
+Das Projekt enthält umfangreiche Tests, die die korrekte Funktionalität sicherstellen:
+
+### Unit Tests
+
+Unit Tests können mit folgendem Befehl ausgeführt werden:
+
+```bash
+sudo make test
+```
+
+**Wichtig:** Die Tests müssen als Root auf einem Raspberry Pi 4 ausgeführt werden.
+
+### Test-Kategorien
+
+1. **SPDIF-Tests**
+   - Validierung der Bitkodierung
+   - Kanalstatus-Tests
+   - Frame-Synchronisation
+
+2. **PCM-Tests**
+   - Initialisierung
+   - Sample-Rate-Konfiguration
+   - FIFO-Management
+   - Interrupt-Handling
+
+3. **DMA-Tests**
+   - Cache-Verhalten
+   - Kanalausrichtung
+   - Burst-Transfers
+   - Interrupt-Verarbeitung
+   - 2D-Transfer-Modus
+
+4. **Performance-Tests**
+   - DMA-Durchsatz (>100 Mbit/s)
+   - SPDIF-Encoding (<1µs/Frame)
+   - PCM-Rate-Umschaltung (<10µs)
+
+### CI/CD
+
+Das Projekt nutzt GitHub Actions für kontinuierliche Integration:
+
+- Automatische Builds
+- Unit Test-Ausführung
+- Statische Code-Analyse
+- Performance-Benchmarks
+
+Für Details zur Entwicklung siehe [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Building
 ### Prerequisites
