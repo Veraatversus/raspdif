@@ -13,10 +13,10 @@ OBJS := $(SRCS:%=$(BUILD_DIR)/%.o)
 DEPS := $(OBJS:.o=.d)
 TARGET = $(BUILD_DIR)/$(TARGET_NAME)
 
-INC_DIRS := $(shell find $(INC_BASE) -type d) /opt/vc/include
+INC_DIRS := $(shell find $(INC_BASE) -type d)
 INC_FLAGS := $(addprefix -I ,$(INC_DIRS))
 
-LDFLAGS := -L /opt/vc/lib -lbcm_host -lm -lvcos -lpthread -lstdc++
+LDFLAGS := -lm -lpthread
 CPPFLAGS ?= $(INC_FLAGS) -MMD 
 CFLAGS ?= -Wall -Wno-missing-braces
 CC = clang
