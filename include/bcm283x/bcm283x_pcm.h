@@ -139,6 +139,8 @@ static_assert(sizeof(bcm283x_pcm_t) == 9 * sizeof(uint32_t), "bcm283x_pcm_t must
   @brief  External structures, types and interfaces.
 */
 
+extern bcm283x_pcm_t* pcm;
+
 typedef enum pcm_frame_sync_mode_t
 {
   pcm_frame_sync_master,

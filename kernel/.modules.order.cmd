@@ -1,0 +1,1 @@
+savedcmd_/home/vera/Apps/Apps/raspdif_neuer_versuch/kernel/modules.order := {   echo /home/vera/Apps/Apps/raspdif_neuer_versuch/kernel/raspdif_gpio.o;   echo /home/vera/Apps/Apps/raspdif_neuer_versuch/kernel/raspdif_alsa.o; :; } > /home/vera/Apps/Apps/raspdif_neuer_versuch/kernel/modules.order

@@ -1,0 +1,1 @@
+savedcmd_/home/vera/Apps/Apps/raspdif_neuer_versuch/kernel/raspdif_gpio.mod := printf '%s\n'   raspdif_gpio.o | awk '!x[$$0]++ { print("/home/vera/Apps/Apps/raspdif_neuer_versuch/kernel/"$$0) }' > /home/vera/Apps/Apps/raspdif_neuer_versuch/kernel/raspdif_gpio.mod

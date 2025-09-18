@@ -1,0 +1,1 @@
+savedcmd_/home/vera/Apps/Apps/raspdif_neuer_versuch/kernel/raspdif_alsa.mod := printf '%s\n'   raspdif_alsa.o | awk '!x[$$0]++ { print("/home/vera/Apps/Apps/raspdif_neuer_versuch/kernel/"$$0) }' > /home/vera/Apps/Apps/raspdif_neuer_versuch/kernel/raspdif_alsa.mod

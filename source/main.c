@@ -25,6 +25,19 @@
 
 #define TAG "MAIN"
 
+// Fast xorshift32 PRNG state (file-scope for use in fill routines)
+static uint32_t _xorshift_state = 2463534242u;
+
+static inline uint32_t xorshift32(void)
+{
+  uint32_t x = _xorshift_state;
+  x ^= x << 13;
+  x ^= x >> 17;
+  x ^= x << 5;
+  _xorshift_state = x;
+  return x;
+}
+
 static struct
 {
   memory_physical_t memory;
@@ -363,24 +376,11 @@ static int32_t raspdif_parse_sample(raspdif_format_t format, uint8_t* buffer)
 static void raspdif_fill_buffers(uint8_t buffer_index, spdif_block_t* block, raspdif_format_t format, double sample_rate, bool keep_alive)
 {
   // Seed random generator if using keep-alive
-  // Use a fast xorshift PRNG to avoid libc rand() overhead and syscalls
-  static uint32_t _xorshift_state = 2463534242u;
   if (keep_alive)
     _xorshift_state ^= (uint32_t)time(NULL);
 
-  // xorshift32: returns next state
-  static inline uint32_t xorshift32(void)
-  {
-    uint32_t x = _xorshift_state;
-    x ^= x << 13;
-    x ^= x >> 17;
-    x ^= x << 5;
-    _xorshift_state = x;
-    return x;
-  }
-
-// Macro to generate samples for fill
-#define FILL_SAMPLE (keep_alive ? ((int32_t)(xorshift32() % 11) - 5) : 0)
+  // Macro to generate samples for fill using xorshift32
+  #define FILL_SAMPLE (keep_alive ? ((int32_t)(xorshift32() % 11) - 5) : 0)
 
   // Zero fill remainder of current buffer
   raspdif_buffer_t* buffer = &raspdif.control.virtual->buffers[buffer_index];

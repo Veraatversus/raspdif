@@ -26,19 +26,37 @@ void* memory_map_physical(off_t offset, size_t length)
     return NULL;
   }
 
-  // Map the physical memory (via /dev/mem) located at offset into our virtual memory
-  void* virtual = mmap(NULL, length, PROT_READ | PROT_WRITE, MAP_SHARED, file, offset);
-  if (virtual == MAP_FAILED)
+  // Ensure mapping is aligned to page size: mmap requires the offset to be a multiple of the page size.
+  long page_size = sysconf(_SC_PAGE_SIZE);
+  if (page_size <= 0)
+    page_size = 4096;
+
+  off_t aligned_offset = offset & ~(page_size - 1);
+  off_t offset_delta = offset - aligned_offset;
+  size_t mapped_length = length + (size_t)offset_delta;
+
+  LOGD(TAG, "Request map offset=0x%lX length=%zu -> aligned_offset=0x%lX mapped_length=%zu page_size=%ld",
+       (unsigned long)offset, length, (unsigned long)aligned_offset, mapped_length, page_size);
+
+  // Map the physical memory (via /dev/mem) located at aligned_offset into our virtual memory
+  void* mapped = mmap(NULL, mapped_length, PROT_READ | PROT_WRITE, MAP_SHARED, file, aligned_offset);
+  if (mapped == MAP_FAILED)
   {
-    LOGF(TAG, "Failed to map physical address 0x%X of length %d. Error: %s", offset, length, strerror(errno));
+    LOGF(TAG, "Failed to map physical address 0x%lX of length %zu (aligned 0x%lX/%zu). Error: %s",
+         (unsigned long)offset, length, (unsigned long)aligned_offset, mapped_length, strerror(errno));
+    close(file);
     return NULL;
   }
+
+  // Return pointer adjusted to requested offset
+  void* virtual = (void*)((uintptr_t)mapped + offset_delta);
 
   int32_t result = close(file);
   if (result == -1)
     LOGE(TAG, "Failed to close /dev/mem. Error: %s", strerror(errno));
 
-  LOGD(TAG, "Mapped physical address 0x%X to virtual address 0x%X", offset, virtual);
+  LOGD(TAG, "Mapped physical address 0x%lX (aligned 0x%lX) to virtual address %p (requested %p) length %zu",
+       (unsigned long)offset, (unsigned long)aligned_offset, mapped, virtual, length);
 
   return virtual;
 }

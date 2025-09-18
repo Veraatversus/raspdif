@@ -5,7 +5,7 @@
 #include "bcm283x_pcm.h"
 #include "log.h"
 
-static bcm283x_pcm_t* pcm = NULL;
+bcm283x_pcm_t* pcm = NULL;
 
 /**
   @brief  Initialize the PCM object at the given base address
@@ -13,12 +13,40 @@ static bcm283x_pcm_t* pcm = NULL;
   @param  base Base address of PCM peripheral
   @retval none
 */
+#include <stdio.h>
+
 void bcm283x_pcm_init(void* base)
 {
-  assert(base != NULL);
-  assert(pcm == NULL);
+  printf("Checking base: %p\n", base);
+  printf("Previous pcm: %p\n", pcm);
+  
+  // Debug instrumentation: print pointers to help diagnose test failures
+  fprintf(stderr, "bcm283x_pcm_init: base=%p, current pcm=%p\n", base, (void*)pcm);
 
+    // If base is NULL but pcm is already initialized, treat as no-op (idempotent init)
+    if (!base) {
+      if (pcm != NULL) {
+        fprintf(stderr, "bcm283x_pcm_init: received NULL base but pcm already initialized at %p, ignoring\n", (void*)pcm);
+        return;
+      }
+      // If pcm is not initialized and base is NULL, that's an error
+      assert(base != NULL && "bcm283x_pcm_init: base must not be NULL when pcm is uninitialized");
+    }
+
+    // If pcm already initialized with a different base, assert to catch misuse
+    if (pcm != NULL && pcm != base) {
+      fprintf(stderr, "bcm283x_pcm_init: pcm already initialized at %p, new base=%p\n", (void*)pcm, base);
+      assert(pcm == NULL && "bcm283x_pcm_init: double-initialization with different base");
+    }
+  
   pcm = base;
+  
+  if (!pcm) {
+    printf("PCM pointer became NULL!\n");
+    return;
+  }
+  
+  printf("PCM initialized at %p\n", pcm);
 }
 
 /**

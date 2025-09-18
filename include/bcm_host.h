@@ -5,6 +5,12 @@
 #include <stdint.h>
 #include <sys/types.h>
 
+// Initialize BCM host interface
+int bcm_host_init(void);
+
+// Clean up BCM host interface
+void bcm_host_deinit(void);
+
 // Return the physical base address of peripherals (bus address)
 off_t bcm_host_get_peripheral_address(void);
 

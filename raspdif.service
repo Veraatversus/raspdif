@@ -4,35 +4,24 @@ After=network.target
 
 [Service]
 Type=simple
-ExecStartPre=/usr/bin/rm -f /tmp/spdif_fifo
-ExecStartPre=/usr/bin/mkfifo /tmp/spdif_fifo -m 777
+# Prepare the FIFO for audio input (single shell so systemd doesn't apply scheduler to each small binary)
+ExecStartPre=/bin/sh -c 'rm -f /tmp/spdif_fifo; mkfifo -m 0666 /tmp/spdif_fifo'
+# Pin IRQ affinity before starting the main process (best-effort)
+ExecStartPre=/bin/sh -c '/usr/local/bin/set_irq_affinity.sh 8 pcm || true'
+# Start raspdif with realtime helpers enabled
 ExecStart=/usr/local/bin/raspdif --input /tmp/spdif_fifo --realtime
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=raspdif
 Restart=on-failure
 
-# Real-time tuning
-CPUAffinity=3
-CPUSchedulingPolicy=realtime
-CPUSchedulingPriority=20
-IOSchedulingClass=realtime
+# Real-time tuning: keep memlock and capabilities; prefer in-process realtime setup
+PermissionsStartOnly=true
 LimitMEMLOCK=infinity
 AmbientCapabilities=CAP_SYS_NICE CAP_IPC_LOCK
 
-[Install]
-WantedBy=multi-user.target
-[Unit]
-Description=raspdif
-After=syslog.service
-
-[Service]
-ExecStartPre=/usr/bin/rm -f /tmp/spdif_fifo
-ExecStartPre=/usr/bin/mkfifo /tmp/spdif_fifo -m 777
-ExecStart=/usr/local/bin/raspdif --input /tmp/spdif_fifo
-StandardOutput=journal
-StandardError=journal
-SyslogIdentifier=raspdif
+# After starting, pin relevant IRQs to the dedicated CPU (best-effort)
+ExecStartPost=/bin/sh -c '/usr/local/bin/set_irq_affinity.sh 8 pcm || true'
 
 [Install]
 WantedBy=multi-user.target

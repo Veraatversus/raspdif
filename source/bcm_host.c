@@ -4,6 +4,20 @@
 
 #include "bcm_host.h"
 
+static int bcm_host_initialized = 0;
+
+int bcm_host_init(void) {
+    if (bcm_host_initialized) {
+        return 1;  // Already initialized
+    }
+    bcm_host_initialized = 1;
+    return 1;  // Success
+}
+
+void bcm_host_deinit(void) {
+    bcm_host_initialized = 0;
+}
+
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
