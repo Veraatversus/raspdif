@@ -35,6 +35,33 @@ Install to default location (`/usr/local/bin`)
 sudo make install
 ```
 
+## Realtime tuning & systemd
+
+Suggested `raspdif.service` settings for realtime operation on Raspberry Pi 4 (example included in repository):
+
+- CPUAffinity=3
+- CPUSchedulingPolicy=realtime
+- CPUSchedulingPriority=20
+- IOSchedulingClass=realtime
+- LimitMEMLOCK=infinity
+- AmbientCapabilities=CAP_SYS_NICE CAP_IPC_LOCK
+
+These settings pin raspdif to a single core, give it realtime scheduling, allow it to lock memory, and grant capabilities to set scheduling priorities.
+
+## Testing & Benchmarking
+
+There's a simple benchmark script `tools/benchmark.sh` that generates a sine wave and writes raw PCM to `/tmp/spdif_fifo`. Use it to stress-test raspdif and inspect `journalctl -u raspdif` for underrun messages.
+
+Example usage:
+
+```bash
+sudo ./tools/benchmark.sh 30
+# runs for 30 seconds
+```
+
+Measure jitter/underruns with an oscilloscope on the GPIO output or by inspecting log output for underrun messages.
+
+
 ## ALSA Configuration
 ALSA can be configured to use raspdif in a seamless manner. Any application that supports ALSA will output via raspdif. It also allows access to other ALSA plugins like `softvol`. 
 
