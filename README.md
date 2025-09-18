@@ -23,7 +23,7 @@ sudo apt-get install build-essential clang git
 ```
 Debian 12 (Bookworm) requires this additional depenency.
 ```
-sudo apt-get install libraspberrypi-dev
+sudo apt-get install libraspberrypi-dev  # (optional) Older instructions recommended this, but raspdif now includes a local bcm_host shim so this package is not required.
 ```
 
 Just run make. No configuration right now.
