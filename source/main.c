@@ -1,3 +1,4 @@
+#define _GNU_SOURCE
 #include <argp.h>
 #include <bcm_host.h>
 #include <fcntl.h>
@@ -15,6 +16,12 @@
 #include "raspdif.h"
 #include "spdif.h"
 #include "utils.h"
+#include <sys/mman.h>
+#include <sched.h>
+#include <pthread.h>
+#include <unistd.h>
+#include <sys/types.h>
+#include <sys/syscall.h>
 
 #define TAG "MAIN"
 
@@ -453,6 +460,25 @@ int main(int argc, char* argv[])
   // Increase logging level to debug if requested
   if (arguments.verbose)
     log_set_level(log_level_debug);
+
+  // Try to lock memory to prevent paging (best-effort)
+  if (mlockall(MCL_CURRENT | MCL_FUTURE) != 0)
+    LOGW(TAG, "mlockall failed. Real-time performance may be degraded.");
+
+  // Try to set realtime scheduler (SCHED_FIFO) with high priority
+  struct sched_param sp;
+  sp.sched_priority = 20; // moderate real-time priority
+  if (sched_setscheduler(0, SCHED_FIFO, &sp) != 0)
+    LOGW(TAG, "Failed to set SCHED_FIFO. Run as root or grant CAP_SYS_NICE for real-time scheduling.");
+
+  // Try to set CPU affinity: prefer a single core to reduce context switches (core 3 if available)
+#ifdef __linux__
+  cpu_set_t cpuset;
+  CPU_ZERO(&cpuset);
+  CPU_SET(3, &cpuset);
+  if (sched_setaffinity(0, sizeof(cpuset), &cpuset) != 0)
+    LOGW(TAG, "Failed to set CPU affinity to core 3. Continuing without CPU pinning.");
+#endif
 
 #ifdef TARGET_64BIT
   LOGW(TAG, "64 bit support is experimental. Please report any issues.");

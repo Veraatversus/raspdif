@@ -18,7 +18,9 @@ INC_FLAGS := $(addprefix -I ,$(INC_DIRS))
 
 LDFLAGS := -lm -lpthread -lstdc++
 CPPFLAGS ?= $(INC_FLAGS) -MMD 
-CFLAGS ?= -Wall -Wno-missing-braces
+# Performance-oriented compiler flags for Raspberry Pi 4
+CFLAGS ?= -Wall -Wno-missing-braces -O3 -march=armv8-a -mtune=cortex-a72 -fdata-sections -ffunction-sections -flto
+LDFLAGS += -Wl,--gc-sections -flto
 CC = clang
 
 all: $(TARGET)
