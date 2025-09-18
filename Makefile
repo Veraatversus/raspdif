@@ -16,7 +16,19 @@ TARGET = $(BUILD_DIR)/$(TARGET_NAME)
 INC_DIRS := $(shell find $(INC_BASE) -type d)
 INC_FLAGS := $(addprefix -I ,$(INC_DIRS))
 
-LDFLAGS := -lm -lpthread -lstdc++
+# Use system libraspberrypi? Default 0 (use local shim)
+USE_SYSTEM_BCM ?= 0
+
+ifeq ($(USE_SYSTEM_BCM),1)
+	# If using system bcm, add standard VC include and link libraries
+	INC_DIRS := $(INC_DIRS) /opt/vc/include
+	INC_FLAGS := $(addprefix -I ,$(INC_DIRS))
+	LDFLAGS := -L /opt/vc/lib -lbcm_host -lm -lvcos -lpthread -lstdc++
+	# Exclude local shim from sources
+	SRCS := $(filter-out source/bcm_host.c,$(SRCS))
+else
+	LDFLAGS := -lm -lpthread -lstdc++
+endif
 CPPFLAGS ?= $(INC_FLAGS) -MMD 
 # Performance-oriented compiler flags for Raspberry Pi 4
 CFLAGS ?= -Wall -Wno-missing-braces -O3 -march=armv8-a -mtune=cortex-a72 -fdata-sections -ffunction-sections -flto

@@ -10,9 +10,18 @@
 #include <string.h>
 #include <unistd.h>
 
-#define DEFAULT_PERIPHERAL_BASE 0x3F000000UL
+#define DEFAULT_PERIPHERAL_BASE 0x7E000000UL
 #define DEFAULT_PERIPHERAL_SIZE 0x01000000UL
 #define DEFAULT_SDRAM_BUS_ADDR  0xC0000000UL
+
+static void bcm_host_debug(const char* fmt, ...)
+{
+  va_list ap;
+  va_start(ap, fmt);
+  vfprintf(stderr, fmt, ap);
+  fprintf(stderr, "\n");
+  va_end(ap);
+}
 
 // Helper: read a file into buffer (null-terminated). Returns malloc'd buffer or NULL.
 static char* read_file_str(const char* path)
@@ -51,14 +60,13 @@ off_t bcm_host_get_peripheral_address(void)
     unsigned char buf[12];
     ssize_t r = read(fd, buf, sizeof(buf));
     close(fd);
-    if (r >= 8)
-    {
-      // parent address in big-endian
-      uint32_t parent = (buf[0] << 24) | (buf[1] << 16) | (buf[2] << 8) | buf[3];
-      // common values: 0x7e000000 is bus address; convert to host physical mapping used elsewhere by code
-      // Return as off_t
-      return (off_t)parent;
-    }
+      if (r >= 8)
+      {
+        // parent address in big-endian
+        uint32_t parent = (buf[0] << 24) | (buf[1] << 16) | (buf[2] << 8) | buf[3];
+        bcm_host_debug("bcm_host shim: peripheral parent bus address: 0x%08X", parent);
+        return (off_t)parent;
+      }
   }
 
   // Fallback: older Pi uses 0x7E000000 bus address; existing code expects BCM283X_BUS_PERIPHERAL_BASE (0x7E000000)
@@ -78,6 +86,7 @@ size_t bcm_host_get_peripheral_size(void)
     if (r >= 12)
     {
       uint32_t size = (buf[8] << 24) | (buf[9] << 16) | (buf[10] << 8) | buf[11];
+      bcm_host_debug("bcm_host shim: peripheral size: %u", size);
       return (size_t)size;
     }
   }
@@ -99,6 +108,7 @@ uintptr_t bcm_host_get_sdram_address(void)
     {
       // child address (bytes 4..7)
       uint32_t child = (buf[4] << 24) | (buf[5] << 16) | (buf[6] << 8) | buf[7];
+      bcm_host_debug("bcm_host shim: peripheral child (SDRAM bus) addr: 0x%08X", child);
       return (uintptr_t)child;
     }
   }
@@ -114,7 +124,7 @@ int bcm_host_is_model_pi4(void)
   char* compatible = read_file_str("/proc/device-tree/compatible");
   if (compatible)
   {
-    int is_pi4 = strstr(compatible, "raspberrypi,4-model") != NULL || strstr(compatible, "brcm,bcm2711") != NULL;
+    int is_pi4 = strstr(compatible, "raspberrypi,4-model") != NULL || strstr(compatible, "brcm,bcm2711") != NULL || strstr(compatible, "bcm2711") != NULL;
     free(compatible);
     return is_pi4 ? 1 : 0;
   }

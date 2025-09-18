@@ -44,6 +44,7 @@ typedef struct raspdif_arguments_t
   bool pcm_disable;
   double sample_rate;
   raspdif_format_t format;
+  bool realtime;
 } raspdif_arguments_t;
 
 const char* argp_program_version = "raspdif " GIT_VERSION;
@@ -54,6 +55,8 @@ static struct argp_option options[] = {
   {"format", 'f', "FORMAT", 0, "Set audio sample format to s16le or s24le. Default: s16le"},
   {"no-keep-alive", 'k', 0, 0, "Don't send silent noise during underrun."},
   {"disable-pcm-on-idle", 'd', 0, 0, "Disable PCM during underrun."},
+  {"realtime", 0, 0, 0, "Enable realtime optimizations (mlock, SCHED_FIFO, CPU affinity)"},
+  {"no-realtime", 0, 0, 0, "Disable realtime optimizations"},
   {"verbose", 'v', 0, 0, "Enable debug messages."},
   {0},
 };
@@ -94,6 +97,13 @@ static error_t parse_opt(int key, char* arg, struct argp_state* state)
 
     case 'v':
       arguments->verbose = true;
+      break;
+
+    case 0: // long options without short form: realtime/no-realtime
+      if (strcmp(state->argv[state->next - 1], "--realtime") == 0)
+        arguments->realtime = true;
+      else if (strcmp(state->argv[state->next - 1], "--no-realtime") == 0)
+        arguments->realtime = false;
       break;
 
     case 'k':
@@ -449,6 +459,7 @@ int main(int argc, char* argv[])
   arguments.sample_rate = RASPDIF_DEFAULT_SAMPLE_RATE;
   arguments.format = RASPDIF_DEFAULT_FORMAT;
   arguments.keep_alive = true;
+  arguments.realtime = true; // default enabled
 
   // Parse command line args
   struct argp argp = {options, parse_opt, NULL, NULL};
@@ -461,24 +472,27 @@ int main(int argc, char* argv[])
   if (arguments.verbose)
     log_set_level(log_level_debug);
 
-  // Try to lock memory to prevent paging (best-effort)
-  if (mlockall(MCL_CURRENT | MCL_FUTURE) != 0)
-    LOGW(TAG, "mlockall failed. Real-time performance may be degraded.");
+  if (arguments.realtime)
+  {
+    // Try to lock memory to prevent paging (best-effort)
+    if (mlockall(MCL_CURRENT | MCL_FUTURE) != 0)
+      LOGW(TAG, "mlockall failed. Real-time performance may be degraded.");
 
-  // Try to set realtime scheduler (SCHED_FIFO) with high priority
-  struct sched_param sp;
-  sp.sched_priority = 20; // moderate real-time priority
-  if (sched_setscheduler(0, SCHED_FIFO, &sp) != 0)
-    LOGW(TAG, "Failed to set SCHED_FIFO. Run as root or grant CAP_SYS_NICE for real-time scheduling.");
+    // Try to set realtime scheduler (SCHED_FIFO) with high priority
+    struct sched_param sp;
+    sp.sched_priority = 20; // moderate real-time priority
+    if (sched_setscheduler(0, SCHED_FIFO, &sp) != 0)
+      LOGW(TAG, "Failed to set SCHED_FIFO. Run as root or grant CAP_SYS_NICE for real-time scheduling.");
 
-  // Try to set CPU affinity: prefer a single core to reduce context switches (core 3 if available)
+    // Try to set CPU affinity: prefer a single core to reduce context switches (core 3 if available)
 #ifdef __linux__
-  cpu_set_t cpuset;
-  CPU_ZERO(&cpuset);
-  CPU_SET(3, &cpuset);
-  if (sched_setaffinity(0, sizeof(cpuset), &cpuset) != 0)
-    LOGW(TAG, "Failed to set CPU affinity to core 3. Continuing without CPU pinning.");
+    cpu_set_t cpuset;
+    CPU_ZERO(&cpuset);
+    CPU_SET(3, &cpuset);
+    if (sched_setaffinity(0, sizeof(cpuset), &cpuset) != 0)
+      LOGW(TAG, "Failed to set CPU affinity to core 3. Continuing without CPU pinning.");
 #endif
+  }
 
 #ifdef TARGET_64BIT
   LOGW(TAG, "64 bit support is experimental. Please report any issues.");
