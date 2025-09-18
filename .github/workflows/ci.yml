@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, develop, feature/* ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up build environment
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y gcc make gcc-arm-linux-gnueabihf
+
+    - name: Build project
+      run: |
+        make clean
+        make all
+      
+    - name: Run tests
+      run: |
+        make test
+
+    - name: Archive build artifacts
+      uses: actions/upload-artifact@v3
+      with:
+        name: raspdif-build
+        path: |
+          raspdif
+          *.o
+        retention-days: 7
+
+  code-quality:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Install cppcheck
+      run: sudo apt-get install -y cppcheck
+      
+    - name: Static code analysis
+      run: |
+        cppcheck --enable=all --suppress=missingIncludeSystem --error-exitcode=1 source/ include/
