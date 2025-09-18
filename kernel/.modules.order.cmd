@@ -1,1 +1,0 @@
-savedcmd_/home/vera/Apps/Apps/raspdif_gemini/kernel/modules.order := {   echo /home/vera/Apps/Apps/raspdif_gemini/kernel/raspdif_mod.o;   echo /home/vera/Apps/Apps/raspdif_gemini/kernel/rpi_info_mod.o; :; } > /home/vera/Apps/Apps/raspdif_gemini/kernel/modules.order

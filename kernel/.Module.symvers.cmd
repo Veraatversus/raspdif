@@ -1,1 +1,0 @@
-savedcmd_/home/vera/Apps/Apps/raspdif_gemini/kernel/Module.symvers :=  scripts/mod/modpost -M -m -a      -o /home/vera/Apps/Apps/raspdif_gemini/kernel/Module.symvers -T /home/vera/Apps/Apps/raspdif_gemini/kernel/modules.order -i Module.symvers -e 

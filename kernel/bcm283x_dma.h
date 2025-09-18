@@ -188,11 +188,11 @@ typedef struct dma_control_block_t dma_control_block_t;
 struct dma_control_block_t
 {
   dma_transfer_information_t transfer_information; // TI
-  u32 source_address;                         // SOURCE_AD
-  u32 destination_address;                    // DEST_AD
+  dma_addr_t source_address;                         // SOURCE_AD
+  dma_addr_t destination_address;                    // DEST_AD
   dma_transfer_length_t transfer_length;           // TXFR_LEN
   dma_stride_t stride;                             // STRIDE
-  u32 next_control_block;                     // NEXTCONBK
+  dma_addr_t next_control_block;                     // NEXTCONBK
   u32 _reserved[2];
 };
 

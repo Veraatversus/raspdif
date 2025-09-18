@@ -1,1 +1,1 @@
-savedcmd_/home/vera/Apps/Apps/raspdif_gemini/kernel/raspdif_mod.mod := printf '%s\n'   raspdif_mod.o | awk '!x[$$0]++ { print("/home/vera/Apps/Apps/raspdif_gemini/kernel/"$$0) }' > /home/vera/Apps/Apps/raspdif_gemini/kernel/raspdif_mod.mod
+savedcmd_/home/vera/Apps/Apps/raspdif_gemini/kernel/raspdif_mod.mod := printf '%s\n'   raspdif_main.o rpi_info_mod.o bcm283x.o bcm283x_clock.o bcm283x_dma.o bcm283x_gpio.o bcm283x_pcm.o spdif.o | awk '!x[$$0]++ { print("/home/vera/Apps/Apps/raspdif_gemini/kernel/"$$0) }' > /home/vera/Apps/Apps/raspdif_gemini/kernel/raspdif_mod.mod
