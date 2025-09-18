@@ -9,12 +9,19 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        use_system_bcm: [0, 1]
     steps:
       - uses: actions/checkout@v4
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang build-essential git
-      - name: Build
+          sudo apt-get install -y clang clang-tidy build-essential git
+      - name: Build (matrix)
         run: |
-          make -j2
+          make -j2 USE_SYSTEM_BCM=${{ matrix.use_system_bcm }}
+      - name: Static analysis (clang-tidy)
+        run: |
+          # run clang-tidy on C files (best-effort)
+          find . -name '*.c' | xargs -n1 clang-tidy -p . || true
