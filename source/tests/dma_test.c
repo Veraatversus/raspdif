@@ -1,11 +1,9 @@
 #define _GNU_SOURCE
-#include <assert.h>
-#include <stdbool.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 #include <sys/mman.h>
-#include <sys/types.h>
 
 #include "bcm283x.h"
 #include "bcm_host.h"
@@ -14,10 +12,18 @@
 #include "memory.h"
 #include "types.h"
 #include "unity.h"
+#include "dma_test_common.h"
 
-// Existierende Teststruktur und Setup-Funktionen hier...
+void setUp(void) {
+    // Initialize test environment
+    mem_init();
+}
 
-// Neue Testfunktionen für Kanalausrichtung
+void tearDown(void) {
+    // Clean up after each test
+    mem_cleanup();
+}
+
 void test_DMA_ChannelAlignment(void) {
     dma_test_buffers_t bufs = {0};
     TEST_ASSERT_TRUE_MESSAGE(setup_test_buffers(&bufs), "Buffer setup failed");
@@ -25,22 +31,21 @@ void test_DMA_ChannelAlignment(void) {
     // Test 8-bit transfers
     bufs.cb_virt->transfer_information.SRC_WIDTH = DMA_WIDTH_8BIT;
     bufs.cb_virt->transfer_information.DEST_WIDTH = DMA_WIDTH_8BIT;
-    TEST_ASSERT_TRUE(run_dma_test(&bufs, true));
+    TEST_ASSERT_TRUE_MESSAGE(run_dma_test(&bufs, true), "8-bit transfer failed");
 
     // Test 16-bit transfers
     bufs.cb_virt->transfer_information.SRC_WIDTH = DMA_WIDTH_16BIT;
     bufs.cb_virt->transfer_information.DEST_WIDTH = DMA_WIDTH_16BIT;
-    TEST_ASSERT_TRUE(run_dma_test(&bufs, true));
+    TEST_ASSERT_TRUE_MESSAGE(run_dma_test(&bufs, true), "16-bit transfer failed");
 
     // Test 32-bit transfers
     bufs.cb_virt->transfer_information.SRC_WIDTH = DMA_WIDTH_32BIT;
     bufs.cb_virt->transfer_information.DEST_WIDTH = DMA_WIDTH_32BIT;
-    TEST_ASSERT_TRUE(run_dma_test(&bufs, true));
+    TEST_ASSERT_TRUE_MESSAGE(run_dma_test(&bufs, true), "32-bit transfer failed");
 
     cleanup_test_buffers(&bufs);
 }
 
-// Test für Burst-Transfers
 void test_DMA_BurstTransfers(void) {
     dma_test_buffers_t bufs = {0};
     TEST_ASSERT_TRUE_MESSAGE(setup_test_buffers(&bufs), "Buffer setup failed");
@@ -86,7 +91,6 @@ void test_DMA_InterruptHandling(void) {
     cleanup_test_buffers(&bufs);
 }
 
-// Test für 2D-Transfer-Modus
 void test_DMA_2DTransfer(void) {
     dma_test_buffers_t bufs = {0};
     TEST_ASSERT_TRUE_MESSAGE(setup_test_buffers(&bufs), "Buffer setup failed");
